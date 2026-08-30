@@ -15,5 +15,6 @@ data class DiagnosisResult(
     val diagnosisHeadline: String,
     val conditionChecks: List<ConditionCheck>,
     val evidenceBullets: List<String>,
-    val confidencePercentage: Int
+    val confidencePercentage: Int,
+    val modelNumber: String? = null
 )

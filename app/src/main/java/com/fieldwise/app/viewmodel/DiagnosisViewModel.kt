@@ -13,6 +13,7 @@ data class ConditionCheck(
 
 data class DiagnosisUiState(
     val objectName: String = "Wi-Fi Router",
+    val modelNumber: String? = null,
     val conditionChecks: List<ConditionCheck> = listOf(
         ConditionCheck("Power connected", true),
         ConditionCheck("LAN cable detected", true),
@@ -42,6 +43,7 @@ class DiagnosisViewModel : ViewModel() {
     fun loadResult(result: DiagnosisResult) {
         _uiState.value = DiagnosisUiState(
             objectName            = result.objectName,
+            modelNumber           = result.modelNumber,
             conditionChecks       = result.conditionChecks,
             confidencePercentage  = result.confidencePercentage,
             diagnosisHeadline     = result.diagnosisHeadline,

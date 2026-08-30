@@ -27,9 +27,10 @@ object DiagnosisEngine {
      */
     fun diagnose(
         ledStates: LedStates,
-        objectName: String = "Wi-Fi Router"
+        objectName: String = "Wi-Fi Router",
+        modelNumber: String? = null
     ): DiagnosisResult {
-        return when {
+        val result = when {
 
             // Rule 1: Power is OFF — device not powered on
             ledStates.power == LedState.OFF -> DiagnosisResult(
@@ -126,5 +127,6 @@ object DiagnosisEngine {
                 confidencePercentage = 60
             )
         }
+        return result.copy(modelNumber = modelNumber)
     }
 }

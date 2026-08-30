@@ -27,6 +27,7 @@ data class ScanUiState(
     val isAnalyzing: Boolean = false,
     val boundingBox: RectF? = null,
     val ledStates: LedStates? = null,
+    val modelNumber: String? = null,
     // Mock fallback: show a centered bounding box when no real detection is available
     val useMockDetection: Boolean = true
 )
@@ -57,7 +58,7 @@ class ScanViewModel : ViewModel(), IScanViewModel {
 
     /**
      * Called on every camera frame by [RouterDetector].
-     * Updates bounding box and LED state in the UI state.
+     * Updates bounding box, LED state, and recognized model number in the UI state.
      * Null result = no object detected in this frame.
      */
     override fun onFrameAnalyzed(result: DetectionResult?) {
@@ -67,7 +68,8 @@ class ScanViewModel : ViewModel(), IScanViewModel {
                     isObjectDetected = false,
                     statusText = "Searching for router...",
                     scanProgress = 0f,
-                    boundingBox = null
+                    boundingBox = null,
+                    modelNumber = null
                 )
             }
         } else {
@@ -80,8 +82,9 @@ class ScanViewModel : ViewModel(), IScanViewModel {
                     statusText = "Router detected — scanning indicators...",
                     boundingBox = result.boundingBox,
                     ledStates = result.ledStates,
+                    modelNumber = result.modelNumber ?: it.modelNumber,
                     useMockDetection = false,
-                    modelMatch = result.label
+                    modelMatch = result.modelNumber ?: result.label
                 )
             }
         }
@@ -97,10 +100,11 @@ class ScanViewModel : ViewModel(), IScanViewModel {
 
         val currentState = _uiState.value
         val leds = currentState.ledStates
+        val model = currentState.modelNumber
 
         val result = if (leds != null) {
-            // Real path: use detected LED states
-            DiagnosisEngine.diagnose(leds, "Wi-Fi Router")
+            // Real path: use detected LED states & OCR model number
+            DiagnosisEngine.diagnose(leds, "Wi-Fi Router", modelNumber = model)
         } else {
             // Mock fallback: use the demo WAN-failure scenario
             DiagnosisEngine.diagnose(
@@ -109,7 +113,8 @@ class ScanViewModel : ViewModel(), IScanViewModel {
                     wan      = com.fieldwise.app.data.vision.LedState.RED,
                     internet = com.fieldwise.app.data.vision.LedState.OFF
                 ),
-                "Wi-Fi Router"
+                "Wi-Fi Router",
+                modelNumber = model
             )
         }
 

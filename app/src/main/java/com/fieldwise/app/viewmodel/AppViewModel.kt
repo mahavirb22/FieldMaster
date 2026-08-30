@@ -16,10 +16,15 @@ import kotlinx.coroutines.flow.asStateFlow
  * Also holds the latest [JobSession] built during a GuidedRepair run so JobReport
  * can display real data.
  */
+import com.fieldwise.app.data.persistence.JobSession
+
 class AppViewModel : ViewModel() {
 
     private val _diagnosisResult = MutableStateFlow<DiagnosisResult?>(null)
     val diagnosisResult: StateFlow<DiagnosisResult?> = _diagnosisResult.asStateFlow()
+
+    private val _activeJobSession = MutableStateFlow<JobSession?>(null)
+    val activeJobSession: StateFlow<JobSession?> = _activeJobSession.asStateFlow()
 
     fun setDiagnosisResult(result: DiagnosisResult) {
         _diagnosisResult.value = result
@@ -27,5 +32,13 @@ class AppViewModel : ViewModel() {
 
     fun clearDiagnosisResult() {
         _diagnosisResult.value = null
+    }
+
+    fun setActiveJobSession(session: JobSession) {
+        _activeJobSession.value = session
+    }
+
+    fun clearActiveJobSession() {
+        _activeJobSession.value = null
     }
 }

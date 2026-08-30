@@ -70,14 +70,16 @@ fun FieldwiseNavGraph(
         composable(Screen.GuidedRepair.route) {
             GuidedRepairScreen(
                 onNavigateToTaskVerified = { navController.navigate(Screen.TaskVerified.route) },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                appViewModel = appViewModel
             )
         }
 
         composable(Screen.TaskVerified.route) {
             TaskVerifiedScreen(
                 onNavigateToJobReport = { navController.navigate(Screen.JobReport.route) },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                appViewModel = appViewModel
             )
         }
 
@@ -86,7 +88,8 @@ fun FieldwiseNavGraph(
                 onNavigateToHome = {
                     navController.popBackStack(Screen.Home.route, inclusive = false)
                 },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                appViewModel = appViewModel
             )
         }
     }

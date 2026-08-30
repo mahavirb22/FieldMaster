@@ -189,6 +189,7 @@ fun ScanScreen(
                 if (uiState.isObjectDetected) {
                     BoundingBoxOverlay(
                         label = uiState.detectedObjectLabel,
+                        modelNumber = uiState.modelNumber,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -313,6 +314,7 @@ fun ScanScreen(
 @Composable
 private fun BoundingBoxOverlay(
     label: String,
+    modelNumber: String? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -346,6 +348,7 @@ private fun BoundingBoxOverlay(
                 },
             contentAlignment = Alignment.TopCenter
         ) {
+            val tagText = if (modelNumber != null) "$label • Model: $modelNumber" else label
             Box(
                 modifier = Modifier
                     .offset(y = (-14).dp)
@@ -355,7 +358,7 @@ private fun BoundingBoxOverlay(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("⟡", color = Color.White, style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(label, style = FieldwiseTheme.extendedTypography.labelCaps,
+                    Text(tagText, style = FieldwiseTheme.extendedTypography.labelCaps,
                         color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }

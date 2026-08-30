@@ -15,5 +15,7 @@ data class DetectionResult(
     val boundingBox: RectF,
     val label: String,
     val confidence: Float,
-    val ledStates: LedStates? = null
+    val ledStates: LedStates? = null,
+    val recognizedText: String? = null,
+    val modelNumber: String? = null
 )

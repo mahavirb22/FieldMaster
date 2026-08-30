@@ -87,6 +87,22 @@ fun DiagnosisScreen(
                         color = DeepNavy,
                         fontWeight = FontWeight.Bold
                     )
+                    if (!uiState.modelNumber.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Model: ",
+                                style = FieldwiseTheme.extendedTypography.labelCaps,
+                                color = SoftGraySecondary
+                            )
+                            Text(
+                                text = uiState.modelNumber!!,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = CoralPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 

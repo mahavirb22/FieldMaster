@@ -41,14 +41,29 @@ import com.fieldwise.app.ui.theme.SuccessGreen
 import com.fieldwise.app.ui.theme.SuccessGreenContainer
 import com.fieldwise.app.viewmodel.TaskVerifiedViewModel
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.fieldwise.app.data.persistence.JobOutcome
+import com.fieldwise.app.ui.theme.CoralPrimary
+import com.fieldwise.app.viewmodel.AppViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskVerifiedScreen(
     onNavigateToJobReport: () -> Unit,
     onBackClick: () -> Unit,
-    viewModel: TaskVerifiedViewModel = viewModel()
+    viewModel: TaskVerifiedViewModel = viewModel(),
+    appViewModel: AppViewModel? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val activeSession by (appViewModel?.activeJobSession?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) })
+
+    LaunchedEffect(activeSession) {
+        activeSession?.let { session ->
+            viewModel.loadSession(session)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -68,6 +83,9 @@ fun TaskVerifiedScreen(
         ) {
             // 1. Navy Badge Header & Job Title
             item {
+                val isEscalated = uiState.outcome == JobOutcome.ESCALATED
+                val isManual = uiState.outcome == JobOutcome.MANUALLY_CONFIRMED
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -81,19 +99,26 @@ fun TaskVerifiedScreen(
                             Box(
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .background(SuccessGreenContainer, ChipShape),
+                                    .background(
+                                        if (isEscalated) CoralPrimary.copy(alpha = 0.2f) else SuccessGreenContainer,
+                                        ChipShape
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "✓",
-                                    color = SuccessGreen,
+                                    text = if (isEscalated) "⚠" else "✓",
+                                    color = if (isEscalated) CoralPrimary else SuccessGreen,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "TASK VERIFIED",
+                                text = when {
+                                    isEscalated -> "ESCALATED — NOT RESOLVED"
+                                    isManual -> "TASK VERIFIED (MANUAL OVERRIDE)"
+                                    else -> "TASK VERIFIED"
+                                },
                                 style = FieldwiseTheme.extendedTypography.labelCaps,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -107,6 +132,16 @@ fun TaskVerifiedScreen(
                         color = DeepNavy,
                         fontWeight = FontWeight.Bold
                     )
+                    if (uiState.escalationSubtitle != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.escalationSubtitle!!,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SoftGraySecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
                 }
             }
 
@@ -231,6 +266,10 @@ fun TaskVerifiedScreen(
 
             // 3. Resolved Banner & View AI Report CTA
             item {
+                val isEscalated = uiState.outcome == JobOutcome.ESCALATED
+                val statusColor = if (isEscalated) CoralPrimary else SuccessGreen
+                val iconChar = if (isEscalated) "⚠" else "✓"
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -240,8 +279,8 @@ fun TaskVerifiedScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "✓",
-                            color = SuccessGreen,
+                            text = iconChar,
+                            color = statusColor,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.headlineLarge
                         )
@@ -249,7 +288,7 @@ fun TaskVerifiedScreen(
                         Text(
                             text = uiState.statusText,
                             style = MaterialTheme.typography.headlineLarge,
-                            color = SuccessGreen,
+                            color = statusColor,
                             fontWeight = FontWeight.Bold
                         )
                     }

@@ -57,12 +57,15 @@ import com.fieldwise.app.ui.theme.SuccessGreen
 import com.fieldwise.app.ui.theme.SuccessGreenContainer
 import com.fieldwise.app.viewmodel.GuidedRepairViewModel
 
+import com.fieldwise.app.viewmodel.AppViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuidedRepairScreen(
     onNavigateToTaskVerified: () -> Unit,
     onBackClick: () -> Unit,
-    viewModel: GuidedRepairViewModel = viewModel()
+    viewModel: GuidedRepairViewModel = viewModel(),
+    appViewModel: AppViewModel? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentStep = uiState.steps.getOrElse(uiState.currentStepIndex) { uiState.steps.first() }
@@ -267,67 +270,109 @@ fun GuidedRepairScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🔄 Waiting for physical action...",
+                            text = if (uiState.isFinalGateActive && uiState.isGateConfirming)
+                                "🔄 Confirming fix... (${uiState.gateTimerSecondsRemaining}s)"
+                            else
+                                "🔄 Waiting for physical action...",
                             style = MaterialTheme.typography.bodySmall,
-                            color = SoftGraySecondary
+                            color = if (uiState.isFinalGateActive && uiState.isGateConfirming) CoralPrimary else SoftGraySecondary
                         )
                     }
                 }
             }
 
-            // 5. Secondary "🎤 Say 'Done'" Voice Confirmation & Primary Action
+            // 5. Secondary "🎤 Say 'Done'" Voice Confirmation & Primary Action / Final Gate Prompt
             item {
-                // Voice listening indicator animation
-                val voiceTransition = rememberInfiniteTransition(label = "voicePulse")
-                val voicePulse by voiceTransition.animateFloat(
-                    initialValue = 0.4f, targetValue = 1.0f,
-                    animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-                    label = "voiceAlpha"
-                )
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(FieldwiseTheme.spacing.stackGapSm)
-                ) {
-                    // Listening status indicator row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .then(
-                                    if (uiState.isListeningForVoice)
-                                        Modifier.background(
-                                            SuccessGreen.copy(alpha = voicePulse), ChipShape
-                                        )
-                                    else
-                                        Modifier.background(OutlineBorder, ChipShape)
+                if (uiState.showUnresolvedPrompt) {
+                    FieldwiseCard {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(FieldwiseTheme.spacing.stackGapMd)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("⚠", color = CoralPrimary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "FINAL VERIFICATION UNCONFIRMED",
+                                    style = FieldwiseTheme.extendedTypography.labelCaps,
+                                    color = CoralPrimary,
+                                    fontWeight = FontWeight.Bold
                                 )
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (uiState.isListeningForVoice) "Listening..." else "Tap or say 'Done' to verify",
-                            style = FieldwiseTheme.extendedTypography.labelCaps,
-                            color = if (uiState.isListeningForVoice) SuccessGreen else SoftGraySecondary
-                        )
+                            }
+                            Text(
+                                text = "Still not seeing the expected change. Retry the check, or mark this unresolved?",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = DeepNavy
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FieldwiseSecondaryButton(
+                                    text = "🔄 Retry Check",
+                                    onClick = { viewModel.retryGateCheck(onNavigateToTaskVerified) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FieldwisePrimaryButton(
+                                    text = "⚠ Mark Unresolved",
+                                    onClick = { viewModel.markUnresolved(appViewModel, onNavigateToTaskVerified) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
-
-                    FieldwiseSecondaryButton(
-                        text = if (uiState.isListeningForVoice) "🎤 Listening... (tap to confirm)" else "🎤 Say 'Done'",
-                        onClick = {
-                            viewModel.simulateVoiceConfirmation(onAllStepsCompleted = onNavigateToTaskVerified)
-                        }
+                } else {
+                    // Voice listening indicator animation
+                    val voiceTransition = rememberInfiniteTransition(label = "voicePulse")
+                    val voicePulse by voiceTransition.animateFloat(
+                        initialValue = 0.4f, targetValue = 1.0f,
+                        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+                        label = "voiceAlpha"
                     )
 
-                    FieldwisePrimaryButton(
-                        text = if (uiState.currentStepIndex < uiState.steps.size - 1) "Verify & Next Step →" else "Complete All Steps →",
-                        onClick = {
-                            viewModel.simulateVoiceConfirmation(onAllStepsCompleted = onNavigateToTaskVerified)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldwiseTheme.spacing.stackGapSm)
+                    ) {
+                        // Listening status indicator row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .then(
+                                        if (uiState.isListeningForVoice)
+                                            Modifier.background(
+                                                SuccessGreen.copy(alpha = voicePulse), ChipShape
+                                            )
+                                        else
+                                            Modifier.background(OutlineBorder, ChipShape)
+                                    )
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (uiState.isListeningForVoice) "Listening..." else "Tap or say 'Done' to verify",
+                                style = FieldwiseTheme.extendedTypography.labelCaps,
+                                color = if (uiState.isListeningForVoice) SuccessGreen else SoftGraySecondary
+                            )
                         }
-                    )
-                    Spacer(modifier = Modifier.height(FieldwiseTheme.spacing.bottomClearance))
+
+                        FieldwiseSecondaryButton(
+                            text = if (uiState.isListeningForVoice) "🎤 Listening... (tap to confirm)" else "🎤 Say 'Done'",
+                            onClick = {
+                                viewModel.simulateVoiceConfirmation(appViewModel, onNavigateToTaskVerified)
+                            }
+                        )
+
+                        FieldwisePrimaryButton(
+                            text = if (uiState.isFinalGateActive) "Confirming Fix..." else if (uiState.currentStepIndex < uiState.steps.size - 1) "Verify & Next Step →" else "Verify Final Step →",
+                            onClick = {
+                                viewModel.simulateVoiceConfirmation(appViewModel, onNavigateToTaskVerified)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(FieldwiseTheme.spacing.bottomClearance))
+                    }
                 }
             }
         }

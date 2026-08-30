@@ -34,6 +34,12 @@ data class JobSession(
     /** Final LED states observed after all steps completed. */
     val finalLedStates: FinalLedSnapshot,
 
+    /** Optional extracted model number from OCR. */
+    val modelNumber: String? = null,
+
+    /** Honest session outcome determined by the final verification gate. */
+    val outcome: JobOutcome = JobOutcome.RESOLVED,
+
     /** Human-readable result status, e.g. "Issue resolved". */
     val result: String = "Issue resolved"
 )

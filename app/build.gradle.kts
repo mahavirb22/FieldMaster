@@ -56,8 +56,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
 
-    // ML Kit Object Detection
+    // ML Kit Object Detection & Text Recognition
     implementation(libs.mlkit.objectdetection)
+    implementation(libs.mlkit.textrecognition)
 
     // JSON persistence
     implementation(libs.gson)

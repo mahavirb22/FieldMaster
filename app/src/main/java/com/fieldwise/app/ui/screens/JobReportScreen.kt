@@ -48,14 +48,28 @@ import com.fieldwise.app.ui.theme.SuccessGreen
 import com.fieldwise.app.ui.theme.SurfaceContainerLow
 import com.fieldwise.app.viewmodel.JobReportViewModel
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.fieldwise.app.data.persistence.JobOutcome
+import com.fieldwise.app.viewmodel.AppViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JobReportScreen(
     onNavigateToHome: () -> Unit,
     onBackClick: () -> Unit,
-    viewModel: JobReportViewModel = viewModel()
+    viewModel: JobReportViewModel = viewModel(),
+    appViewModel: AppViewModel? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val activeSession by (appViewModel?.activeJobSession?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) })
+
+    LaunchedEffect(activeSession) {
+        activeSession?.let { session ->
+            viewModel.loadSession(session)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -150,6 +164,9 @@ fun JobReportScreen(
 
                                 // Labeled Summary Table Rows
                                 ReportSummaryRow(label = "Task", value = uiState.taskName)
+                                if (!uiState.modelNumber.isNullOrBlank()) {
+                                    ReportSummaryRow(label = "Model", value = uiState.modelNumber!!)
+                                }
                                 ReportSummaryRow(label = "Problem", value = uiState.problemStatement)
                                 ReportSummaryRow(label = "Evidence", value = uiState.evidenceSummary, iconText = "📷")
                                 ReportSummaryRow(label = "Actions", value = uiState.actionsVerified)
